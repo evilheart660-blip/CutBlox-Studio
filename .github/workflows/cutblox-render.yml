@@ -1,0 +1,87 @@
+name: CutBlox Studio Real Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Story command for the CutBlox reel'
+        required: true
+        default: 'In this town, every lie creates a monster. Make the truth break the curse.'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cutblox-real-render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Real Blender 5.3 x86_64 Render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout CutBlox Studio
+        uses: actions/checkout@v4
+
+      - name: Install system audio and media dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng libass9 fonts-dejavu ca-certificates xz-utils
+          sudo apt-get clean
+
+      - name: Install official Blender 5.3.1 Linux x64
+        env:
+          BLENDER_URL: https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          BLENDER_SHA256: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
+        run: |
+          mkdir -p "$RUNNER_TEMP/blender"
+          curl -fL "$BLENDER_URL" -o "$RUNNER_TEMP/blender/blender.tar.xz"
+          echo "$BLENDER_SHA256  $RUNNER_TEMP/blender/blender.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/blender/blender.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blender/blender" --version
+
+      - name: Create render workspace
+        env:
+          STORY_COMMAND: ${{ inputs.command }}
+        run: |
+          mkdir -p workspace/input workspace/output workspace/logs
+          printf '%s\n' "$STORY_COMMAND" > workspace/input/command.txt
+          {
+            echo "CutBlox Studio real render"
+            echo "Run: $GITHUB_RUN_ID"
+            echo "Commit: $GITHUB_SHA"
+            echo "Runner: $RUNNER_OS / $RUNNER_ARCH"
+            echo "Blender: $(blender --version | head -n 1)"
+            echo "FFmpeg: $(ffmpeg -version | head -n 1)"
+            echo "Command: $STORY_COMMAND"
+          } | tee workspace/logs/environment.txt
+
+      - name: Build and render Blender scene
+        run: |
+          blender --background --factory-startup --python render/scene_builder.py -- workspace/output/cutblox_scene.mp4 2>&1 | tee workspace/logs/blender-render.log
+          test -s workspace/output/cutblox_scene.mp4
+          grep -q CUTBLOX_RENDER_OK workspace/logs/blender-render.log
+
+      - name: Finish narration, captions, SFX and MP4 encode
+        run: |
+          bash render/finish_video.sh 2>&1 | tee workspace/logs/finish-video.log
+          grep -q CUTBLOX_MP4_VERIFIED workspace/logs/finish-video.log
+          test -s workspace/output/CutBlox_Studio_30s.mp4
+
+      - name: Upload verified MP4 and inspection evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cutblox-studio-30s-${{ github.run_id }}
+          path: |
+            workspace/output/CutBlox_Studio_30s.mp4
+            workspace/output/verified_media.json
+            workspace/output/first-frame.jpg
+            workspace/output/mid-frame.jpg
+            workspace/output/last-frame.jpg
+            workspace/output/cutblox_scene.blend
+            workspace/logs/
+          if-no-files-found: error
+          retention-days: 7
