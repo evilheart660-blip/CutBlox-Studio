@@ -28,7 +28,7 @@ jobs:
       - name: Install system audio and media dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng libass9 fonts-dejavu ca-certificates xz-utils
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng libass9 fonts-dejavu ca-certificates xz-utils libegl1 libgl1 libx11-6 libxi6 libxrender1
           sudo apt-get clean
 
       - name: Install official Blender 5.3.1 Linux x64
