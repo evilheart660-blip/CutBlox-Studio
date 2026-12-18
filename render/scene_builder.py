@@ -1,7 +1,7 @@
 import bpy, math, sys
 from mathutils import Vector
 
-out = 'workspace/output/cutblox_scene.mp4'
+out = 'workspace/output/frames/frame_'
 for i, arg in enumerate(sys.argv):
     if arg == '--' and i + 1 < len(sys.argv):
         out = sys.argv[i + 1]
@@ -16,11 +16,7 @@ scene.render.resolution_percentage = 100
 scene.render.fps = 30
 scene.frame_start = 1
 scene.frame_end = 900
-scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.ffmpeg.format = 'MPEG4'
-scene.render.ffmpeg.codec = 'H264'
-scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
-scene.render.ffmpeg.audio_codec = 'AAC'
+scene.render.image_settings.file_format = 'PNG'
 scene.render.filepath = out
 scene.world.color = (0.035, 0.055, 0.09)
 

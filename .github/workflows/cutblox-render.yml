@@ -47,7 +47,7 @@ jobs:
         env:
           STORY_COMMAND: ${{ inputs.command }}
         run: |
-          mkdir -p workspace/input workspace/output workspace/logs
+          mkdir -p workspace/input workspace/output/frames workspace/logs
           printf '%s\n' "$STORY_COMMAND" > workspace/input/command.txt
           {
             echo "CutBlox Studio real render"
@@ -61,8 +61,8 @@ jobs:
 
       - name: Build and render Blender scene
         run: |
-          blender --background --factory-startup --python render/scene_builder.py -- workspace/output/cutblox_scene.mp4 2>&1 | tee workspace/logs/blender-render.log
-          test -s workspace/output/cutblox_scene.mp4
+          blender --background --factory-startup --python render/scene_builder.py 2>&1 | tee workspace/logs/blender-render.log
+          test "$(find workspace/output/frames -name 'frame_*.png' | wc -l)" -eq 900
           grep -q CUTBLOX_RENDER_OK workspace/logs/blender-render.log
 
       - name: Finish narration, captions, SFX and MP4 encode
