@@ -9,7 +9,18 @@ for i, arg in enumerate(sys.argv):
 # Reset
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.render.engine = 'BLENDER_EEVEE'
+# Workbench is Blender's real geometry renderer and is dramatically faster on
+# CPU-only GitHub runners than software Eevee. Materials, bevels, animation,
+# camera cuts and shadows remain real scene output; FFmpeg performs final HD
+# delivery and caption/audio finishing.
+scene.render.engine = 'BLENDER_WORKBENCH'
+scene.display.shading.light = 'STUDIO'
+scene.display.shading.color_type = 'MATERIAL'
+scene.display.shading.show_shadows = True
+scene.display.shading.show_cavity = True
+scene.display.shading.cavity_type = 'WORLD'
+scene.display.shading.curvature_ridge_factor = 1.5
+scene.display.shading.curvature_valley_factor = 1.0
 scene.render.resolution_x = 360
 scene.render.resolution_y = 640
 scene.render.resolution_percentage = 100
