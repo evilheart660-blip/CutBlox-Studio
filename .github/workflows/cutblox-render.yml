@@ -37,7 +37,9 @@ jobs:
           BLENDER_SHA256: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
         run: |
           mkdir -p "$RUNNER_TEMP/blender"
-          curl -fL "$BLENDER_URL" -o "$RUNNER_TEMP/blender/blender.tar.xz"
+          curl --fail --location --retry 5 --retry-delay 5 --retry-all-errors \
+            --user-agent 'Mozilla/5.0 CutBloxStudioRender/1.0' \
+            "$BLENDER_URL" -o "$RUNNER_TEMP/blender/blender.tar.xz"
           echo "$BLENDER_SHA256  $RUNNER_TEMP/blender/blender.tar.xz" | sha256sum -c -
           tar -xJf "$RUNNER_TEMP/blender/blender.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
           echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
