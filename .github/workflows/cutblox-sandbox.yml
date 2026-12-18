@@ -60,16 +60,30 @@ jobs:
             echo "Blender: $(blender --version | head -n 1)"
           } | tee workspace/logs/environment.txt
 
+      - name: Verify Blender headless runtime
+        run: |
+          set -o pipefail
+          blender --background --python-expr "import bpy; scene=bpy.context.scene; scene.render.resolution_x=320; scene.render.resolution_y=180; scene.render.resolution_percentage=100; bpy.ops.mesh.primitive_cube_add(); print('CUTBLOX_BLENDER_OK', bpy.app.version_string, 'objects=', len(scene.objects))" 2>&1 | tee workspace/logs/blender-smoke-test.txt
+          grep -q "CUTBLOX_BLENDER_OK" workspace/logs/blender-smoke-test.txt
+          echo "Blender headless smoke test passed." | tee workspace/output/blender-result.txt
+
+      - name: Verify FFmpeg encode runtime
+        run: |
+          ffmpeg -hide_banner -y -f lavfi -i "color=c=blue:s=320x180:d=1:r=24" -an -c:v libx264 -pix_fmt yuv420p workspace/output/ffmpeg-smoke-test.mp4 2>&1 | tee workspace/logs/ffmpeg-smoke-test.txt
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 workspace/output/ffmpeg-smoke-test.mp4 | tee workspace/logs/ffprobe-result.txt
+          grep -q "codec_name=h264" workspace/logs/ffprobe-result.txt
+          echo "FFmpeg encode smoke test passed." | tee workspace/output/ffmpeg-result.txt
+
       - name: Run selected task
         env:
           TASK: ${{ inputs.task || 'environment-check' }}
         run: |
           case "$TASK" in
             environment-check)
-              echo "Environment check completed." | tee workspace/output/result.txt
+              echo "Environment and media runtime checks completed." | tee workspace/output/result.txt
               ;;
             blender-check)
-              blender --background --python-expr "import bpy; print('CUTBLOX_BLENDER_OK', bpy.app.version_string)" 2>&1 | tee workspace/logs/blender.txt
+              blender --background --python-expr "import bpy; print('CUTBLOX_BLENDER_OK', bpy.app.version_string)" 2>&1 | tee workspace/logs/blender-task.txt
               echo "Blender check completed." | tee workspace/output/result.txt
               ;;
             *)
