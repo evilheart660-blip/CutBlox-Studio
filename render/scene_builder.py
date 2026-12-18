@@ -153,11 +153,8 @@ bpy.ops.object.light_add(type='POINT', location=(0,4,3)); rim=bpy.context.object
 scene.render.film_transparent=False
 scene.render.image_settings.color_mode='RGB'
 scene.render.filepath=out
-# Use linear interpolation for purposeful camera beats
-for obj in [cam]:
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for kp in fc.keyframe_points: kp.interpolation='BEZIER'
+# Blender 5.3's layered Action API no longer exposes legacy action.fcurves.
+# Newly inserted transform keys already use Blender's default BEZIER interpolation.
 
 bpy.ops.wm.save_as_mainfile(filepath='workspace/output/cutblox_scene.blend')
 bpy.ops.render.render(animation=True)
