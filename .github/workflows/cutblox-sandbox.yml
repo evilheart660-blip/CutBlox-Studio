@@ -1,0 +1,87 @@
+name: CutBlox Studio Public Sandbox
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Choose a predefined sandbox task"
+        required: true
+        type: choice
+        options:
+          - environment-check
+          - blender-check
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cutblox-sandbox.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cutblox-public-sandbox
+  cancel-in-progress: false
+
+jobs:
+  sandbox:
+    name: Ubuntu cloud runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout CutBlox Studio
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg blender
+          sudo apt-get clean
+
+      - name: Create workspace
+        run: |
+          mkdir -p workspace/input workspace/output workspace/logs
+          {
+            echo "CutBlox Studio sandbox"
+            echo "Run ID: ${GITHUB_RUN_ID}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Python: $(python --version)"
+            echo "Node: $(node --version)"
+            echo "FFmpeg: $(ffmpeg -version | head -n 1)"
+            echo "Blender: $(blender --version | head -n 1)"
+          } | tee workspace/logs/environment.txt
+
+      - name: Run selected task
+        env:
+          TASK: ${{ inputs.task || 'environment-check' }}
+        run: |
+          case "$TASK" in
+            environment-check)
+              echo "Environment check completed." | tee workspace/output/result.txt
+              ;;
+            blender-check)
+              blender --background --python-expr "import bpy; print('CUTBLOX_BLENDER_OK', bpy.app.version_string)" 2>&1 | tee workspace/logs/blender.txt
+              echo "Blender check completed." | tee workspace/output/result.txt
+              ;;
+            *)
+              echo "Unsupported task: $TASK" >&2
+              exit 2
+              ;;
+          esac
+
+      - name: Upload sandbox logs and outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: cutblox-sandbox-${{ github.run_id }}
+          path: workspace/
+          if-no-files-found: error
+          retention-days: 7
