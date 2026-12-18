@@ -18,7 +18,10 @@ scene.frame_start = 1
 scene.frame_end = 900
 scene.render.image_settings.file_format = 'PNG'
 scene.render.filepath = out
-scene.world.color = (0.035, 0.055, 0.09)
+scene.world = bpy.data.worlds.new('CutBlox World')
+scene.world.use_nodes = True
+scene.world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.035, 0.055, 0.09, 1)
+scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.25
 
 # Color management
 scene.view_settings.look = 'AgX - Medium High Contrast'
