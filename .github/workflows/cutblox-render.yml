@@ -20,7 +20,7 @@ jobs:
   render:
     name: Real Blender 5.3 x86_64 Render
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout CutBlox Studio
         uses: actions/checkout@v4
@@ -64,7 +64,7 @@ jobs:
       - name: Build and render Blender scene
         run: |
           blender --background --factory-startup --python render/scene_builder.py 2>&1 | tee workspace/logs/blender-render.log
-          test "$(find workspace/output/frames -name 'frame_*.png' | wc -l)" -eq 900
+          test "$(find workspace/output/frames -name 'frame_*.png' | wc -l)" -eq 1800
           grep -q CUTBLOX_RENDER_OK workspace/logs/blender-render.log
 
       - name: Finish narration, captions, SFX and MP4 encode
