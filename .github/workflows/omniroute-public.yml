@@ -1,0 +1,106 @@
+name: OmniRoute Public Sandbox
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/omniroute-public.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omniroute-public-sandbox
+  cancel-in-progress: true
+
+jobs:
+  omniroute:
+    name: Start OmniRoute and temporary HTTPS tunnel
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install OmniRoute
+        env:
+          INITIAL_PASSWORD: ${{ secrets.INITIAL_PASSWORD }}
+          PORT: "20128"
+          HOSTNAME: "127.0.0.1"
+          NODE_ENV: "production"
+        run: |
+          set -euo pipefail
+          if [ -z "${INITIAL_PASSWORD:-}" ]; then
+            echo "::error::Missing repository secret INITIAL_PASSWORD"
+            exit 1
+          fi
+          npm install --global omniroute@latest
+          mkdir -p "$RUNNER_TEMP/omniroute-data"
+          export DATA_DIR="$RUNNER_TEMP/omniroute-data"
+          nohup omniroute > "$RUNNER_TEMP/omniroute.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/omniroute.pid"
+
+          ready=0
+          for i in $(seq 1 90); do
+            if curl --silent --show-error --output /dev/null http://127.0.0.1:20128/; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "::error::OmniRoute did not become ready. Recent startup log:"
+            tail -n 80 "$RUNNER_TEMP/omniroute.log" || true
+            exit 1
+          fi
+          echo "OmniRoute is responding on local port 20128."
+
+      - name: Install Cloudflare Tunnel client
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+            --output "$RUNNER_TEMP/cloudflared"
+          chmod +x "$RUNNER_TEMP/cloudflared"
+          "$RUNNER_TEMP/cloudflared" --version
+
+      - name: Start temporary public HTTPS tunnel
+        run: |
+          set -euo pipefail
+          nohup "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:20128 \
+            > "$RUNNER_TEMP/cloudflared.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/cloudflared.pid"
+
+          public_url=""
+          for i in $(seq 1 90); do
+            public_url="$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/cloudflared.log" | head -n 1 || true)"
+            if [ -n "$public_url" ]; then
+              break
+            fi
+            sleep 2
+          done
+
+          if [ -z "$public_url" ]; then
+            echo "::error::Cloudflare tunnel did not provide a public URL. Recent tunnel log:"
+            tail -n 80 "$RUNNER_TEMP/cloudflared.log" || true
+            exit 1
+          fi
+
+          echo "=================================================="
+          echo "OmniRoute dashboard: $public_url"
+          echo "OpenAI-compatible API: $public_url/v1"
+          echo "Dashboard password: stored in GitHub Actions secret INITIAL_PASSWORD"
+          echo "This temporary URL works only while this Actions job is running."
+          echo "=================================================="
+
+          for i in $(seq 1 20900); do
+            if ! kill -0 "$(cat "$RUNNER_TEMP/cloudflared.pid")" 2>/dev/null; then
+              echo "::error::Cloudflare tunnel process stopped."
+              tail -n 80 "$RUNNER_TEMP/cloudflared.log" || true
+              exit 1
+            fi
+            sleep 60
+          done
