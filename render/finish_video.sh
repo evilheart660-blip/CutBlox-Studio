@@ -9,40 +9,43 @@ if [ -s render/narration_natural.wav ]; then
 else
   espeak-ng -v en-us+f3 -s 164 -p 42 -w workspace/output/narration.wav "$TEXT"
 fi
-cat > workspace/output/captions.srt <<'SRT'
-1
-00:00:00,000 --> 00:00:05,100
-IN THIS TOWN, EVERY LIE CREATES A MONSTER
+cat > workspace/output/captions.ass <<'ASS'
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
 
-2
-00:00:05,100 --> 00:00:08,800
-EVERY MONSTER STEALS ONE COLOR
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Hook,DejaVu Sans,58,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,4,2,2,90,90,180,1
+Style: Danger,DejaVu Sans,58,&H003C3CFF,&H003C3CFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,4,2,2,90,90,180,1
+Style: Truth,DejaVu Sans,58,&H0055FF55,&H0055FF55,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,4,2,2,90,90,180,1
 
-3
-00:00:08,800 --> 00:00:13,200
-MY LITTLE BROTHER NEVER LIES
-
-4
-00:00:13,200 --> 00:00:18,100
-THE GARDEN GATE WAS TOO SMALL
-
-5
-00:00:18,100 --> 00:00:23,400
-THE MONSTER COPIED ME
-
-6
-00:00:23,400 --> 00:00:27,100
-IT OPENED THE LATCH
-
-7
-00:00:27,100 --> 00:00:31,633
-THE TRUTH BROKE THE CURSE
-SRT
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.35,Hook,,0,0,0,,{\fad(80,60)}IN THIS TOWN
+Dialogue: 0,0:00:01.35,0:00:02.60,Hook,,0,0,0,,EVERY {\c&H003C3CFF&}LIE
+Dialogue: 0,0,0:00:02.60,0:00:04.10,Danger,,0,0,0,,CREATES A {\c&H003C3CFF&}MONSTER
+Dialogue: 0,0:00:04.10,0:00:05.55,Hook,,0,0,0,,EVERY MONSTER
+Dialogue: 0,0:00:05.55,0:00:07.10,Danger,,0,0,0,,STEALS ONE {\c&H003C3CFF&}COLOR
+Dialogue: 0,0:00:07.10,0:00:09.00,Hook,,0,0,0,,FOUR MONSTERS FOLLOWED ME
+Dialogue: 0,0:00:09.00,0:00:11.00,Truth,,0,0,0,,MY LITTLE BROTHER NEVER LIES
+Dialogue: 0,0:00:11.00,0:00:13.00,Hook,,0,0,0,,NOT ONCE
+Dialogue: 0,0:00:13.00,0:00:15.00,Hook,,0,0,0,,BEHIND THE GARDEN GATE
+Dialogue: 0,0:00:15.00,0:00:17.20,Danger,,0,0,0,,THE GAP WAS TOO SMALL
+Dialogue: 0,0:00:17.20,0:00:19.20,Danger,,0,0,0,,THE MONSTER COPIED ME
+Dialogue: 0,0:00:19.20,0:00:21.60,Danger,,0,0,0,,IT SQUEEZED UNDER
+Dialogue: 0,0:00:21.60,0:00:24.00,Hook,,0,0,0,,AND OPENED THE LATCH
+Dialogue: 0,0:00:24.00,0:00:27.00,Hook,,0,0,0,,WERE YOU SCARED?
+Dialogue: 0,0:00:27.00,0:00:30.00,Truth,,0,0,0,,{\c&H0055FF55&}NO MONSTER APPEARED
+ASS
 # Tonal bed and three story SFX motifs.
 ffmpeg -hide_banner -y -f lavfi -i "sine=frequency=110:sample_rate=48000:duration=30" -f lavfi -i "sine=frequency=220:sample_rate=48000:duration=30" -filter_complex "[0:a]volume=0.025[a0];[1:a]volume=0.012[a1];[a0][a1]amix=inputs=2:duration=longest,afade=t=in:st=0:d=2,afade=t=out:st=27:d=3[music]" -map "[music]" workspace/output/music.wav >/dev/null 2>&1
 ffmpeg -hide_banner -y -f lavfi -i "sine=frequency=880:sample_rate=48000:duration=0.18" -af "afade=t=out:st=0.04:d=0.14,volume=0.30" workspace/output/ding.wav >/dev/null 2>&1
 ffmpeg -hide_banner -y -f lavfi -i "sine=frequency=75:sample_rate=48000:duration=0.35" -af "afade=t=out:st=0.08:d=0.27,volume=0.45" workspace/output/thud.wav >/dev/null 2>&1
-ffmpeg -hide_banner -y -framerate 60 -i workspace/output/frames/frame_%04d.png -i workspace/output/narration.wav -i workspace/output/music.wav -i workspace/output/ding.wav -i workspace/output/thud.wav -filter_complex "[1:a]atempo=1.14,volume=1.0[vo];[3:a]adelay=5000|5000[d1];[3:a]adelay=21000|21000[d2];[4:a]adelay=13000|13000[t1];[4:a]adelay=27000|27000[t2];[2:a]volume=0.28[bg];[vo][bg][d1][d2][t1][t2]amix=inputs=6:duration=longest:dropout_transition=0,alimiter=limit=0.92[a]" -map 0:v:0 -map "[a]" -vf "scale=1080:1920:flags=lanczos,subtitles=workspace/output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=5,Shadow=1,Alignment=2,MarginV=145'" -t 30 -r 60 -c:v libx264 -preset fast -b:v 30M -maxrate 30M -bufsize 60M -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart workspace/output/CutBlox_Studio_30s.mp4
+ffmpeg -hide_banner -y -framerate 60 -i workspace/output/frames/frame_%04d.png -i workspace/output/narration.wav -i workspace/output/music.wav -i workspace/output/ding.wav -i workspace/output/thud.wav -filter_complex "[1:a]atempo=1.14,volume=1.0[vo];[3:a]adelay=5000|5000[d1];[3:a]adelay=21000|21000[d2];[4:a]adelay=13000|13000[t1];[4:a]adelay=27000|27000[t2];[2:a]volume=0.28[bg];[vo][bg][d1][d2][t1][t2]amix=inputs=6:duration=longest:dropout_transition=0,alimiter=limit=0.92[a]" -map 0:v:0 -map "[a]" -vf "scale=1080:1920:flags=lanczos,ass=workspace/output/captions.ass" -t 30 -r 60 -c:v libx264 -preset fast -b:v 30M -maxrate 30M -bufsize 60M -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart workspace/output/CutBlox_Studio_30s.mp4
 ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate,bit_rate,channels -of json workspace/output/CutBlox_Studio_30s.mp4 | tee workspace/output/verified_media.json
 python3 - <<'PY'
 import json
