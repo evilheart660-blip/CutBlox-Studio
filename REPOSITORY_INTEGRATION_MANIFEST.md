@@ -17,6 +17,8 @@ Useful audited capabilities: Roblox-format `.mesh/.rbxm` readers, R6/R15 avatar 
 
 Integration rule: prototype one isolated adapter for a real R15/R6 character, one animation, one facial change, one camera move, one caption cue, and one SFX cue. Do not copy the entire renderer into CutBlox until dependency and asset-rights tests pass.
 
+Staged for isolated validation at `external/adapters/blockrig`, pinned commit `fc34e95149f1aa0188ba1cab161a682e400047ba`.
+
 ### `playlikemen/roblox-reels-skill`
 URL: https://github.com/playlikemen/roblox-reels-skill
 
@@ -25,6 +27,8 @@ Role: caption/audio/timing/QA specification and selective code source.
 Useful audited capabilities: voice-as-clock timing, 2–3 word captions, white text with black outline/shadow, yellow key-word highlights, pop entrance, safe zones, event-based SFX, voice ducking, loudness QA, black/frozen-frame checks, shot planning and reference comparison. License: MIT core; bundled audio requires separate rights review.
 
 Integration rule: make CutBlox-owned caption and audio contracts authoritative. Adapt the caption grouping, highlight, pop, safe-zone, word-timing, mix and QA ideas; do not install its standalone renderer or bundled unlicensed audio.
+
+Staged for selective code review at `external/adapters/roblox-reels-skill`, pinned commit `fd5397d9f4dd28640caabd70c4ccf7bcf8c03047`.
 
 ### `bibek0k/Roblox-Shorts-Engine`
 URL: https://github.com/bibek0k/Roblox-Shorts-Engine
